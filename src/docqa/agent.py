@@ -23,7 +23,15 @@ PRICES = {
 LONG_PROMPT_TOKENS = 100_000
 
 # Only create the API client when the API backend is used
-client = anthropic.Anthropic() if BACKEND == "api" else None
+_client: anthropic.Anthropic | None = None
+
+
+def get_client() -> anthropic.Anthropic:
+    """Create the API client on first use, so importing this module never needs a key."""
+    global _client
+    if _client is None:
+        _client = anthropic.Anthropic()
+    return _client
 
 
 # --- Helpers ---
@@ -73,7 +81,7 @@ def call_model(context: str, question: str) -> tuple[str, int, int, int, float |
         output_tokens = usage["output_tokens"]
         reported_cost = data["total_cost_usd"]  # Claude Code's own estimate at API list prices
     else:
-        response = client.messages.create(
+        response = get_client().messages.create(
             model=MODEL,
             max_tokens=800,
             system=SYSTEM_PROMPT,
