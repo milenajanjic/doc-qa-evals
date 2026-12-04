@@ -33,3 +33,8 @@ print(f"\n{MODEL} | {latency_ms} ms | {input_tokens} in / {output_tokens} out to
 # 4. Parse and validate the answer
 parsed = parse_output(raw_text)
 print("\nPARSED:", parsed)
+
+from docqa.agent import answer_question  # noqa: E402
+
+answer = answer_question(golden["question"], retriever)
+print("\nANSWER OBJECT:", answer)

@@ -105,3 +105,31 @@ def parse_output(raw_text: str) -> ModelOutput | None:
         return ModelOutput.model_validate_json(text)
     except ValidationError:
         return None
+
+# --- Main entry point ---
+def answer_question(question: str, retriever: Retriever, k: int = 5) -> Answer:
+    """Retrieve pages, ask the model, and return a validated Answer with cost and latency."""
+    pages = retriever.search(question, k=k)
+    raw_text, latency_ms, input_tokens, output_tokens, reported_cost = call_model(
+        build_context(pages), question
+    )
+    cost = reported_cost if reported_cost is not None else cost_usd(MODEL, input_tokens, output_tokens)
+
+    parsed = parse_output(raw_text)
+    if parsed is None:
+        # Never treat unparseable output as a real answer
+        return Answer(
+            text="INVALID_MODEL_OUTPUT",
+            citations=[],
+            model=MODEL,
+            latency_ms=latency_ms,
+            cost_usd=cost,
+        )
+
+    return Answer(
+        text=parsed.answer,
+        citations=parsed.citations,
+        model=MODEL,
+        latency_ms=latency_ms,
+        cost_usd=cost,
+    )
