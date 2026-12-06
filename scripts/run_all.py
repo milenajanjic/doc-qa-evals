@@ -42,6 +42,7 @@ with out_path.open("w") as out:
             "retrieval_hit": hit,
             "latency_ms": answer.latency_ms,
             "cost_usd": answer.cost_usd,
+            "retrieval": "bm25+expansion",
         }
         out.write(json.dumps(record) + "\n")
         print(f"[{i}/{len(golden)}] {g['id']}  hit={hit}  {answer.latency_ms} ms  ${answer.cost_usd:.4f}")
