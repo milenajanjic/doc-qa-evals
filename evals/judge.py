@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 from docqa.agent import call_llm, cost_usd
 
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", "claude-haiku-5-5")
-JUDGE_PROMPT_VERSION = "j2"
+JUDGE_PROMPT_VERSION = "j3"
 
 JUDGE_PROMPT = """You grade answers from a financial document Q&A system.
 
@@ -21,8 +21,8 @@ Choose one verdict:
 - "not_answered": the system said "not found" or refused.
 
 Also list unsupported claims: factual statements about the company in the answer that the
-cited passages do not support, including claims about absence or completeness
-(e.g. "no segment declined") unless the passages show that.
+cited passages do not support OR that contradict them, including claims about absence or
+completeness (e.g. "no segment declined") unless the passages show that.
 Do NOT list: page or document references; the system's statements about what its own
 passages do or do not contain; or wording differences.
 The system read the full cited pages but quoted only short passages, so only flag a claim
