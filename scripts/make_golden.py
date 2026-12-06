@@ -2,9 +2,10 @@ import json
 from pathlib import Path
 
 SOURCE = Path("data/financebench/data/financebench_open_source.jsonl")
-TARGET = Path("evals/golden.jsonl")
-COMPANIES = {"3M", "PepsiCo", "AMD"}  # replace with your 3 companies, spelled exactly as in the data
+import sys  # add to the imports at the top
 
+TARGET = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("evals/golden.jsonl")
+COMPANIES = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else {"3M", "PepsiCo", "AMD"}  # keep your 3 here
 rows = [json.loads(line) for line in SOURCE.open()]
 
 with TARGET.open("w") as out:

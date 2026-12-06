@@ -6,7 +6,11 @@ from docqa.retrieval import Retriever, load_pages
 PDF_DIR = Path("data/financebench/pdfs")
 KS = [3, 5, 10, 15, 20]
 
-golden = [json.loads(line) for line in Path("evals/golden.jsonl").read_text().splitlines()]
+import sys  # add to the imports at the top
+
+golden_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("evals/golden.jsonl")
+golden = [json.loads(line) for line in golden_path.read_text().splitlines()]
+
 CONFIGS = {
     "baseline (split, no expansion)": dict(clean_tokens=False, expand=False),
     "A: clean tokens": dict(clean_tokens=True, expand=False),

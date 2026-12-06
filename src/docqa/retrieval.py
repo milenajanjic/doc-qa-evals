@@ -52,8 +52,7 @@ def load_pages(pdf_path: Path) -> list[Page]:
 
 
 class Retriever:
-    def __init__(self, pages: list[Page], clean_tokens: bool = True, expand: bool = True):
-        self.pages = pages
+    def __init__(self, pages: list[Page], clean_tokens: bool = False, expand: bool = True):        self.pages = pages
         self.clean_tokens = clean_tokens
         self.expand = expand
         self.index = BM25Okapi([self._words(p.text) for p in pages])
