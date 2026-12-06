@@ -54,3 +54,29 @@ def citations_verified(citations: list[dict], get_page_text) -> bool | None:
     return all(
         passage_on_page(c["passage"], get_page_text(c["document"], c["page"])) for c in citations
     )
+def hit_at_k(retrieved: list[int], evidence: list[int]) -> bool:
+    """True if any official evidence page was retrieved."""
+    return any(p in retrieved for p in evidence)
+
+
+def recall_at_k(retrieved: list[int], evidence: list[int]) -> float:
+    """Share of official evidence pages that were retrieved (0.0 to 1.0)."""
+    if not evidence:
+        return 0.0
+    return sum(p in retrieved for p in evidence) / len(evidence)
+
+
+def evidence_rank(retrieved: list[int], evidence: list[int]) -> int | None:
+    """Position (1-based) of the first official evidence page, or None if none was retrieved."""
+    for position, page in enumerate(retrieved, start=1):
+        if page in evidence:
+            return position
+    return None
+
+
+def grounded_elsewhere(
+    retrieved: list[int], evidence: list[int], answer: str, citations_ok: bool | None
+) -> bool:
+    """Official page missed, but the answer cites verified passages from other pages."""
+    answered = not answer.strip().lower().startswith("not found")
+    return not hit_at_k(retrieved, evidence) and answered and citations_ok is True

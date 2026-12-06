@@ -1,5 +1,7 @@
 from evals.checks import extract_numbers, number_matches
 from evals.checks import citations_verified, has_citation, passage_on_page
+from evals.checks import evidence_rank, grounded_elsewhere, hit_at_k, recall_at_k
+
 
 
 def test_same_number_different_format():
@@ -52,3 +54,23 @@ def test_citations_verified_uses_page_lookup():
 
 def test_curly_apostrophes_match_straight_ones():
     assert passage_on_page("3M's Board of Directors", "3M\u2019s Board of Directors declared")
+
+def test_hit_and_rank():
+    assert hit_at_k([129, 49, 60], [60]) is True
+    assert evidence_rank([129, 49, 60], [60]) == 3
+
+
+def test_recall_with_several_evidence_pages():
+    assert recall_at_k([48, 61, 52], [48, 50, 52]) == 2 / 3
+
+
+def test_miss_gives_no_rank():
+    assert evidence_rank([1, 2, 3], [60]) is None
+
+
+def test_grounded_elsewhere_when_page_missed_but_citations_verified():
+    assert grounded_elsewhere([129, 49], [60], "Capex was $1,577 million.", True) is True
+
+
+def test_not_grounded_when_answer_is_not_found():
+    assert grounded_elsewhere([129, 49], [60], "not found", None) is False
