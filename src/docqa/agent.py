@@ -118,6 +118,8 @@ def parse_output(raw_text: str) -> ModelOutput | None:
 def answer_question(question: str, retriever: Retriever, k: int = 5) -> Answer:
     """Retrieve pages, ask the model, and return a validated Answer with cost and latency."""
     pages = retriever.search(question, k=k)
+    retrieved_pages = [p.page for p in pages]
+
     raw_text, latency_ms, input_tokens, output_tokens, reported_cost = call_model(
         build_context(pages), question
     )
@@ -132,6 +134,7 @@ def answer_question(question: str, retriever: Retriever, k: int = 5) -> Answer:
             model=MODEL,
             latency_ms=latency_ms,
             cost_usd=cost,
+            retrieved_pages=retrieved_pages,
         )
 
     return Answer(
@@ -140,4 +143,5 @@ def answer_question(question: str, retriever: Retriever, k: int = 5) -> Answer:
         model=MODEL,
         latency_ms=latency_ms,
         cost_usd=cost,
+        retrieved_pages=retrieved_pages,
     )

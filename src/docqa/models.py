@@ -18,3 +18,4 @@ class Answer(BaseModel):
     model: str
     latency_ms: int
     cost_usd: float
+    retrieved_pages: list[int] = []
