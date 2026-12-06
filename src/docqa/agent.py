@@ -50,17 +50,18 @@ def build_context(pages: list[Page]) -> str:
 
 
 # --- Model call ---
-def call_model(context: str, question: str) -> tuple[str, int, int, int, float | None]:
-    """Ask the model; return (text, latency ms, input tokens, output tokens, reported cost or None)."""
-    user_message = f"Passages:\n{context}\n\nQuestion: {question}"
+def call_llm(
+    system: str, user_message: str, model: str = MODEL
+) -> tuple[str, int, int, int, float | None]:
+    """Send one message to a model; return (text, latency ms, input tokens, output tokens, reported cost)."""
     start = time.perf_counter()
 
     if BACKEND == "claude_cli":
         # Remove any API key so Claude Code uses the subscription login
         cli_env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
         result = subprocess.run(
-            ["claude", "-p", "--output-format", "json", "--model", MODEL,
-             "--append-system-prompt", SYSTEM_PROMPT,
+            ["claude", "-p", "--output-format", "json", "--model", model,
+             "--append-system-prompt", system,
              "--permission-mode", "dontAsk", "--no-session-persistence"],
             input=user_message, capture_output=True, text=True, env=cli_env,
         )
@@ -69,7 +70,6 @@ def call_model(context: str, question: str) -> tuple[str, int, int, int, float |
                 f"claude -p failed (exit {result.returncode})\n"
                 f"stderr: {result.stderr.strip()}\nstdout: {result.stdout.strip()[:500]}"
             )
-
         data = json.loads(result.stdout)
         text = data["result"]
         usage = data["usage"]
@@ -79,22 +79,26 @@ def call_model(context: str, question: str) -> tuple[str, int, int, int, float |
             + usage["cache_read_input_tokens"]
         )
         output_tokens = usage["output_tokens"]
-        reported_cost = data["total_cost_usd"]  # Claude Code's own estimate at API list prices
+        reported_cost = data["total_cost_usd"]
     else:
         response = get_client().messages.create(
-            model=MODEL,
-            max_tokens=800,
-            system=SYSTEM_PROMPT,
+            model=model,
+            max_tokens=1500,
+            system=system,
             messages=[{"role": "user", "content": user_message}],
         )
         text = response.content[0].text
         input_tokens = response.usage.input_tokens
         output_tokens = response.usage.output_tokens
-        reported_cost = None  # calculated with cost_usd() instead
+        reported_cost = None
 
     latency_ms = int((time.perf_counter() - start) * 1000)
     return text, latency_ms, input_tokens, output_tokens, reported_cost
 
+
+def call_model(context: str, question: str) -> tuple[str, int, int, int, float | None]:
+    """The agent's call: its own prompt, with the retrieved passages and the question."""
+    return call_llm(SYSTEM_PROMPT, f"Passages:\n{context}\n\nQuestion: {question}")
 
 # --- Parsing ---
 class ModelOutput(BaseModel):
