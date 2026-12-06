@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 # A number that isn't part of a word or another number: skips "3M" and "MMM26", keeps "$1,577" and "8.7"
 NUMBER = re.compile(r"(?<![A-Za-z\d.])-?\d+(?:\.\d+)?(?![A-Za-z\d])")
@@ -20,3 +21,36 @@ def number_matches(
         return None
     target = expected_numbers[0]
     return any(abs(n - target) <= abs(target) * tolerance for n in extract_numbers(answer))
+    
+# Typographic characters in PDFs vs plain ones the model writes
+PUNCTUATION = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"',
+                             "\u2013": "-", "\u2014": "-"})
+
+
+def normalize(text: str) -> str:
+    """Lowercase, unify typographic punctuation, and remove all whitespace."""
+    text = unicodedata.normalize("NFKC", text).translate(PUNCTUATION)
+    return re.sub(r"\s+", "", text).lower()
+
+
+def passage_on_page(passage: str, page_text: str) -> bool:
+    """True if the quoted passage (or every part of it around '...') appears on the page."""
+    parts = [p for p in re.split(r"\.\.\.|…", passage) if p.strip()]
+    page = normalize(page_text)
+    return bool(parts) and all(normalize(p) in page for p in parts)
+
+
+def has_citation(answer: str, citations: list[dict]) -> bool | None:
+    """Real answers must cite something; 'not found' answers are exempt (None)."""
+    if answer.strip().lower().startswith("not found"):
+        return None
+    return len(citations) > 0
+
+
+def citations_verified(citations: list[dict], get_page_text) -> bool | None:
+    """True if every citation's passage is really on its cited page; None if there are no citations."""
+    if not citations:
+        return None
+    return all(
+        passage_on_page(c["passage"], get_page_text(c["document"], c["page"])) for c in citations
+    )
