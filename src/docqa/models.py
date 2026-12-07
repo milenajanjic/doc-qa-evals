@@ -19,3 +19,4 @@ class Answer(BaseModel):
     latency_ms: int
     cost_usd: float
     retrieved_pages: list[int] = []
+    trace_id: str | None = None

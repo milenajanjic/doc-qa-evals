@@ -43,6 +43,7 @@ with out_path.open("w") as out:
             "latency_ms": answer.latency_ms,
             "cost_usd": answer.cost_usd,
             "retrieval": "bm25+expansion",
+            "trace_id": answer.trace_id,
         }
         out.write(json.dumps(record) + "\n")
         print(f"[{i}/{len(golden)}] {g['id']}  hit={hit}  {answer.latency_ms} ms  ${answer.cost_usd:.4f}")
@@ -51,3 +52,7 @@ rows = [json.loads(line) for line in out_path.read_text().splitlines()]
 print(f"\nSaved {len(rows)} results to {out_path}")
 print(f"Retrieval hit@5: {sum(r['retrieval_hit'] for r in rows)}/{len(rows)}")
 print(f"Total cost: ${sum(r['cost_usd'] for r in rows):.4f} | wall time: {time.perf_counter() - start:.0f} s")
+
+from langfuse import get_client  # noqa: E402
+
+get_client().flush()

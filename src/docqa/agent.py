@@ -4,6 +4,7 @@ import subprocess
 import time
 
 import anthropic
+from langfuse import get_client
 from pydantic import BaseModel, ValidationError
 
 from docqa.models import Answer, Citation
@@ -22,12 +23,12 @@ PRICES = {
 }
 LONG_PROMPT_TOKENS = 100_000
 
-# Only create the API client when the API backend is used
 _client: anthropic.Anthropic | None = None
+langfuse = get_client()  # tracing; does nothing harmful if Langfuse keys aren't set
 
 
-def get_client() -> anthropic.Anthropic:
-    """Create the API client on first use, so importing this module never needs a key."""
+def get_client_api() -> anthropic.Anthropic:
+    """Create the Anthropic API client on first use, so importing this module never needs a key."""
     global _client
     if _client is None:
         _client = anthropic.Anthropic()
@@ -79,9 +80,9 @@ def call_llm(
             + usage["cache_read_input_tokens"]
         )
         output_tokens = usage["output_tokens"]
-        reported_cost = data["total_cost_usd"]
+        reported_cost = data["total_cost_usd"]  # Claude Code's own estimate at API list prices
     else:
-        response = get_client().messages.create(
+        response = get_client_api().messages.create(
             model=model,
             max_tokens=1500,
             system=system,
@@ -90,7 +91,7 @@ def call_llm(
         text = response.content[0].text
         input_tokens = response.usage.input_tokens
         output_tokens = response.usage.output_tokens
-        reported_cost = None
+        reported_cost = None  # calculated with cost_usd() instead
 
     latency_ms = int((time.perf_counter() - start) * 1000)
     return text, latency_ms, input_tokens, output_tokens, reported_cost
@@ -99,6 +100,7 @@ def call_llm(
 def call_model(context: str, question: str) -> tuple[str, int, int, int, float | None]:
     """The agent's call: its own prompt, with the retrieved passages and the question."""
     return call_llm(SYSTEM_PROMPT, f"Passages:\n{context}\n\nQuestion: {question}")
+
 
 # --- Parsing ---
 class ModelOutput(BaseModel):
@@ -118,34 +120,44 @@ def parse_output(raw_text: str) -> ModelOutput | None:
     except ValidationError:
         return None
 
+
 # --- Main entry point ---
 def answer_question(question: str, retriever: Retriever, k: int = 5) -> Answer:
-    """Retrieve pages, ask the model, and return a validated Answer with cost and latency."""
-    pages = retriever.search(question, k=k)
-    retrieved_pages = [p.page for p in pages]
+    """Retrieve pages, ask the model, and return a validated Answer. Each call is one Langfuse trace."""
+    with langfuse.start_as_current_observation(
+        as_type="span", name="answer-question", input={"question": question, "k": k}
+    ) as root:
+        with langfuse.start_as_current_observation(as_type="span", name="retrieve", input=question) as step:
+            pages = retriever.search(question, k=k)
+            retrieved_pages = [p.page for p in pages]
+            step.update(output={"pages": retrieved_pages})
 
-    raw_text, latency_ms, input_tokens, output_tokens, reported_cost = call_model(
-        build_context(pages), question
-    )
-    cost = reported_cost if reported_cost is not None else cost_usd(MODEL, input_tokens, output_tokens)
+        with langfuse.start_as_current_observation(
+            as_type="generation", name="generate", model=MODEL, input=question
+        ) as generation:
+            raw_text, latency_ms, input_tokens, output_tokens, reported_cost = call_model(
+                build_context(pages), question
+            )
+            cost = reported_cost if reported_cost is not None else cost_usd(MODEL, input_tokens, output_tokens)
+            generation.update(
+                output=raw_text,
+                usage_details={"input": input_tokens, "output": output_tokens},
+                cost_details={"total": cost},
+            )
 
-    parsed = parse_output(raw_text)
-    if parsed is None:
-        # Never treat unparseable output as a real answer
+        parsed = parse_output(raw_text)
+        text = parsed.answer if parsed else "INVALID_MODEL_OUTPUT"
+        root.update(
+            output=text,
+            metadata={"prompt_version": PROMPT_VERSION, "backend": BACKEND, "retrieved_pages": retrieved_pages},
+        )
+
         return Answer(
-            text="INVALID_MODEL_OUTPUT",
-            citations=[],
+            text=text,
+            citations=parsed.citations if parsed else [],
             model=MODEL,
             latency_ms=latency_ms,
             cost_usd=cost,
             retrieved_pages=retrieved_pages,
+            trace_id=root.trace_id,
         )
-
-    return Answer(
-        text=parsed.answer,
-        citations=parsed.citations,
-        model=MODEL,
-        latency_ms=latency_ms,
-        cost_usd=cost,
-        retrieved_pages=retrieved_pages,
-    )

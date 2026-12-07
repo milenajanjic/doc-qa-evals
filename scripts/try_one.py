@@ -38,3 +38,7 @@ from docqa.agent import answer_question  # noqa: E402
 
 answer = answer_question(golden["question"], retriever)
 print("\nANSWER OBJECT:", answer)
+
+from langfuse import get_client  # noqa: E402
+
+get_client().flush()
