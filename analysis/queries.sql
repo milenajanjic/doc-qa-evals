@@ -41,7 +41,7 @@ SELECT id, question_type,
        list(retrieval || ': ' || judge_verdict ORDER BY run_id) AS verdicts_per_run
 FROM scored
 GROUP BY id, question_type
-HAVING count(DISTINCT correct) > 1;
+HAVING count(DISTINCT judge_verdict) > 1;
 
 -- Questions that fail in every run (hardest cases)
 SELECT id, question_type, count(*) AS runs,
