@@ -6,8 +6,8 @@ from dotenv import load_dotenv
 
 load_dotenv()  # must run BEFORE importing agent, which reads settings at import time
 
-from docqa.agent import MODEL, build_context, call_model, cost_usd, parse_output  # noqa: E402
-from docqa.retrieval import Retriever, load_pages  # noqa: E402
+from docqa.agent import MODEL, build_context, call_model, cost_usd, parse_output
+from docqa.retrieval import Retriever, load_pages
 
 # 1. Pick a question by position (default: the first one)
 index = int(sys.argv[1]) if len(sys.argv) > 1 else 0
@@ -34,11 +34,11 @@ print(f"\n{MODEL} | {latency_ms} ms | {input_tokens} in / {output_tokens} out to
 parsed = parse_output(raw_text)
 print("\nPARSED:", parsed)
 
-from docqa.agent import answer_question  # noqa: E402
+from docqa.agent import answer_question
 
 answer = answer_question(golden["question"], retriever)
 print("\nANSWER OBJECT:", answer)
 
-from langfuse import get_client  # noqa: E402
+from langfuse import get_client
 
 get_client().flush()

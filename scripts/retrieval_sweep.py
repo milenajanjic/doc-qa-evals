@@ -12,10 +12,10 @@ golden_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("evals/golden.jso
 golden = [json.loads(line) for line in golden_path.read_text().splitlines()]
 
 CONFIGS = {
-    "baseline (split, no expansion)": dict(clean_tokens=False, expand=False),
-    "A: clean tokens": dict(clean_tokens=True, expand=False),
-    "B: expansion": dict(clean_tokens=False, expand=True),
-    "A+B: both": dict(clean_tokens=True, expand=True),
+    "baseline (split, no expansion)": {"clean_tokens": False, "expand": False},
+    "A: clean tokens": {"clean_tokens": True, "expand": False},
+    "B: expansion": {"clean_tokens": False, "expand": True},
+    "A+B: both": {"clean_tokens": True, "expand": True},
 }
 pages_by_doc = {g["document"]: load_pages(PDF_DIR / f"{g['document']}.pdf") for g in golden}
 

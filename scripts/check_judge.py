@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from evals.judge import JUDGE_MODEL, JUDGE_PROMPT_VERSION, judge_answer  # noqa: E402
+from evals.judge import JUDGE_MODEL, JUDGE_PROMPT_VERSION, judge_answer
 
 cases = [json.loads(line) for line in Path("evals/judge_tests.jsonl").read_text().splitlines()]
 passed, total_cost = 0, 0.0

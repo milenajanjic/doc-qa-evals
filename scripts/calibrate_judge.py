@@ -6,14 +6,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from evals.judge import JUDGE_MODEL, judge_answer  # noqa: E402
+from evals.judge import JUDGE_MODEL, judge_answer
 
 labels = {
     r["id"]: r["human_verdict"]
     for r in map(json.loads, Path("evals/manual_labels.jsonl").read_text().splitlines())
 }
-path = sorted(glob.glob("results/run-*.jsonl"))[-1]
-rows = [json.loads(line) for line in open(path) if json.loads(line)["id"] in labels]
+path = max(glob.glob("results/run-*.jsonl"))
+rows = [r for r in map(json.loads, Path(path).read_text().splitlines()) if r["id"] in labels]
 
 agree, total_cost = 0, 0.0
 for r in rows:

@@ -3,14 +3,14 @@ import json
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
-from langfuse import get_client
 
 from dotenv import load_dotenv
+from langfuse import get_client
 
 load_dotenv()
 
-from docqa.retrieval import load_pages  # noqa: E402
-from evals.checks import (  # noqa: E402
+from docqa.retrieval import load_pages
+from evals.checks import (
     citations_verified,
     evidence_rank,
     grounded_elsewhere,
@@ -19,7 +19,7 @@ from evals.checks import (  # noqa: E402
     number_matches,
     recall_at_k,
 )
-from evals.judge import JUDGE_MODEL, JUDGE_PROMPT_VERSION, judge_answer  # noqa: E402
+from evals.judge import JUDGE_MODEL, JUDGE_PROMPT_VERSION, judge_answer
 
 PDF_DIR = Path("data/financebench/pdfs")
 _pages: dict[str, list] = {}

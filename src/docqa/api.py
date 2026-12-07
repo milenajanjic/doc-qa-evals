@@ -6,9 +6,9 @@ from fastapi import FastAPI, HTTPException
 
 load_dotenv()
 
-from docqa.agent import answer_question  # noqa: E402
-from docqa.models import Answer, Question  # noqa: E402
-from docqa.retrieval import Retriever, load_pages  # noqa: E402
+from docqa.agent import answer_question
+from docqa.models import Answer, Question
+from docqa.retrieval import Retriever, load_pages
 
 PDF_DIR = Path("data/financebench/pdfs")
 

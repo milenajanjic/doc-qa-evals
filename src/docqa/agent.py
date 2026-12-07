@@ -64,7 +64,7 @@ def call_llm(
             ["claude", "-p", "--output-format", "json", "--model", model,
              "--append-system-prompt", system,
              "--permission-mode", "dontAsk", "--no-session-persistence"],
-            input=user_message, capture_output=True, text=True, env=cli_env,
+             check=False, input=user_message, capture_output=True, text=True, env=cli_env,
         )
         if result.returncode != 0:
             raise RuntimeError(

@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-import docqa.api as api
+from docqa import api
 from docqa.models import Answer, Citation
 
 client = TestClient(api.app)
