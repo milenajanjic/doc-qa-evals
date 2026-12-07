@@ -3,6 +3,7 @@ import json
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
+from langfuse import get_client
 
 from dotenv import load_dotenv
 
@@ -22,6 +23,24 @@ from evals.judge import JUDGE_MODEL, JUDGE_PROMPT_VERSION, judge_answer  # noqa:
 
 PDF_DIR = Path("data/financebench/pdfs")
 _pages: dict[str, list] = {}
+
+langfuse = get_client()
+
+
+def send_scores(trace_id: str, s: dict) -> None:
+    """Attach eval results to the answer's Langfuse trace."""
+    langfuse.create_score(name="correct", value=1.0 if s["correct"] else 0.0,
+                          trace_id=trace_id, data_type="BOOLEAN")
+    verdict = {"name": "judge_verdict", "value": s["judge_verdict"],
+               "trace_id": trace_id, "data_type": "CATEGORICAL"}
+    if s["unsupported_claims"]:
+        verdict["comment"] = "Unsupported: " + "; ".join(s["unsupported_claims"])[:450]
+    langfuse.create_score(**verdict)
+    langfuse.create_score(name="retrieval_hit", value=1.0 if s["hit_at_5"] else 0.0,
+                          trace_id=trace_id, data_type="BOOLEAN")
+    if s["citations_verified"] is not None:
+        langfuse.create_score(name="citations_verified", value=1.0 if s["citations_verified"] else 0.0,
+                              trace_id=trace_id, data_type="BOOLEAN")
 
 
 def get_page_text(doc: str, page: int) -> str:
@@ -96,6 +115,8 @@ def main() -> None:
     for i, r in enumerate(rows, start=1):
         s = score(r)
         scores.append(s)
+        if r.get("trace_id"):
+            send_scores(r["trace_id"], s)
         print(f"[{i}/{len(rows)}] {s['id']}  correct={s['correct']}  judge={s['judge_verdict']}")
 
     summary = summarize(scores, rows[0])
@@ -106,7 +127,4 @@ def main() -> None:
         Path("evals/baseline.json").write_text(json.dumps(summary, indent=2))
 
     print("\n" + json.dumps(summary, indent=2))
-
-
-if __name__ == "__main__":
-    main()
+    langfuse.flush()
